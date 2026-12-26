@@ -1,0 +1,35 @@
+# EN: Rendered at start by the nginx image (envsubst): ${API_UPSTREAM} and ${NGINX_LOCAL_RESOLVERS}.
+# FR: Généré au démarrage par l'image nginx (envsubst) : ${API_UPSTREAM} et ${NGINX_LOCAL_RESOLVERS}.
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+
+    # EN: health of the web tier itself (no dependency). FR: santé du tier web lui-même (sans dépendance).
+    location = /healthz {
+        access_log off;
+        default_type application/json;
+        return 200 '{"status":"ok"}';
+    }
+
+    # EN: The API address is resolved at request time, so nginx starts even if the API does not exist yet.
+    #     nginx's resolver does NOT use the search domains of /etc/resolv.conf: in Kubernetes, give a
+    #     full name (api.<namespace>.svc.cluster.local:8000) or a name that resolves on its own.
+    # FR: L'adresse de l'API est résolue à chaque requête : nginx démarre même si l'API n'existe pas encore.
+    #     Le resolver de nginx n'utilise PAS les domaines de recherche de /etc/resolv.conf : dans Kubernetes,
+    #     donnez un nom complet (api.<namespace>.svc.cluster.local:8000) ou un nom qui se résout seul.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+    set $api_upstream ${API_UPSTREAM};
+
+    location /api/ {
+        proxy_pass http://$api_upstream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 30s;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ticket4u</title>
+  </head>
+  <body>
+    <header>
+      <h1>ticket4u</h1>
+      <p class="tagline">Concert tickets in Kinshasa, Goma, Toronto and Montréal</p>
+    </header>
+    <main>
+      <section id="events" aria-live="polite"><p>Loading events…</p></section>
+      <section id="order" hidden>
+        <h2>Your order</h2>
+        <p id="order-status"></p>
+        <ul id="tickets"></ul>
+      </section>
+    </main>
+    <footer>
+      web <span id="web-version"></span> · api <span id="api-version">?</span>
+      · served by <code id="served-by">?</code>
+    </footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

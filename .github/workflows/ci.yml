@@ -1,0 +1,38 @@
+# EN: Tests on every push and pull request: unit tests, hadolint, then the full stack with Compose.
+# FR: Tests à chaque push et pull request : tests unitaires, hadolint, puis la pile complète avec Compose.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: hadolint
+        run: |
+          for d in api worker web; do
+            docker run --rm -i hadolint/hadolint:v2.17.0 < "$d/Dockerfile"
+          done
+      - name: ShellCheck
+        run: shellcheck scripts/*.sh
+      - name: API unit tests (Docker test stage)
+        run: docker build --target test ./api
+      - name: Compose config
+        run: docker compose config -q
+      - name: Start the stack (builds all images; worker tests run in its build)
+        run: docker compose up -d --build --wait
+      - name: Smoke test
+        run: scripts/smoke.sh
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Stop
+        if: always()
+        run: docker compose down -v

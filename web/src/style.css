@@ -1,0 +1,19 @@
+:root { --brand: #1f6feb; --bg: #f6f8fa; --text: #1f2328; font-family: system-ui, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+header { background: var(--brand); color: #fff; padding: 1.5rem 2rem; }
+header h1 { margin: 0; font-size: 2rem; }
+.tagline { margin: .25rem 0 0; opacity: .9; }
+main { max-width: 960px; margin: 1.5rem auto; padding: 0 1rem; }
+#events { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.card { background: #fff; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.card h2 { margin: 0 0 .5rem; font-size: 1.2rem; }
+.card p { margin: .25rem 0; }
+.meta { font-weight: 600; }
+form { display: flex; gap: .5rem; margin-top: .75rem; flex-wrap: wrap; }
+input[type=number] { width: 4rem; }
+input[type=email] { flex: 1; min-width: 8rem; }
+button { background: var(--brand); color: #fff; border: 0; border-radius: 4px; padding: .4rem .9rem; cursor: pointer; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+#order { margin-top: 2rem; background: #fff; padding: 1rem; border-radius: 8px; }
+.error { color: #b42318; }
+footer { text-align: center; padding: 2rem; color: #59636e; font-size: .9rem; }

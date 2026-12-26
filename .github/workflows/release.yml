@@ -1,0 +1,98 @@
+# EN: Push a tag vX.Y.Z to publish ghcr.io/netdevspaces/ticket4u-{web,api,worker}:X.Y.Z for amd64 + arm64,
+#     with SBOM and provenance, signed with cosign (keyless). A tag ending in "-broken" builds only the
+#     API with BROKEN=true (it never becomes ready, for rollback labs).
+# FR: Poussez un tag vX.Y.Z pour publier les images amd64 + arm64, avec SBOM et provenance, signées avec
+#     cosign (sans clé). Un tag finissant par « -broken » construit seulement l'API avec BROKEN=true.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io/netdevspaces
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.p.outputs.version }}
+      services: ${{ steps.p.outputs.services }}
+      broken: ${{ steps.p.outputs.broken }}
+    steps:
+      - id: p
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-broken)?$ ]]; then
+            echo "Tag must look like v1.2.3 or v1.2.3-broken"; exit 1
+          fi
+          if [[ "$version" == *-broken ]]; then
+            echo 'services=["api"]' >> "$GITHUB_OUTPUT"; echo "broken=true" >> "$GITHUB_OUTPUT"
+          else
+            echo 'services=["web","api","worker"]' >> "$GITHUB_OUTPUT"; echo "broken=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: plan
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # EN: keyless cosign signing / FR: signature cosign sans clé
+    strategy:
+      matrix:
+        service: ${{ fromJSON(needs.plan.outputs.services) }}
+    env:
+      IMAGE: ghcr.io/netdevspaces/ticket4u-${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: API unit tests
+        if: matrix.service == 'api'
+        run: docker build --target test ./api
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./${{ matrix.service }}
+          target: ${{ matrix.service == 'api' && 'runtime' || '' }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ needs.plan.outputs.version }}
+          build-args: |
+            APP_VERSION=${{ needs.plan.outputs.version }}
+            BROKEN=${{ needs.plan.outputs.broken }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.plan.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.title=ticket4u-${{ matrix.service }}
+            org.opencontainers.image.description=ticket4u ${{ matrix.service }}, training app for the NetDevSpaces Docker and Kubernetes courses
+          annotations: |
+            index:org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            index:org.opencontainers.image.description=ticket4u ${{ matrix.service }}, training app for the NetDevSpaces Docker and Kubernetes courses
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+      - name: Sign and verify
+        env:
+          REF: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+        run: |
+          cosign sign --yes "$REF"
+          cosign verify "$REF" \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/tags/" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+          echo "Published and signed: ${IMAGE}:${{ needs.plan.outputs.version }} (${{ steps.build.outputs.digest }})" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,89 @@
+# EN: Full ticket4u stack for development and CI. Open http://127.0.0.1:8080
+# FR: Pile ticket4u complète pour le développement et la CI. Ouvrez http://127.0.0.1:8080
+name: ticket4u
+
+x-db-env: &db-env
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: ticket4u
+  DB_USER: ticket4u
+  DB_PASSWORD_FILE: /run/secrets/db_password
+  CACHE_HOST: cache
+  CACHE_PORT: "6379"
+  LOG_LEVEL: info
+
+services:
+  db:
+    image: postgres:18.7-trixie
+    environment:
+      POSTGRES_DB: ticket4u
+      POSTGRES_USER: ticket4u
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      # EN: PostgreSQL 18 images expect /var/lib/postgresql. FR: Les images PostgreSQL 18 attendent /var/lib/postgresql.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticket4u -d ticket4u"]
+      interval: 3s
+      retries: 20
+
+  cache:
+    image: valkey/valkey:9.2.2-trixie
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  migrate:
+    build: { context: ./api, target: runtime }
+    image: ticket4u-api:dev
+    command: ["python", "-m", "app.migrate"]
+    environment: *db-env
+    secrets: [db_password]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    image: ticket4u-api:dev
+    environment:
+      <<: *db-env
+      CHAOS_ENABLED: "false"
+    secrets: [db_password]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2).status != 200)"]
+      interval: 3s
+      retries: 20
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      cache: { condition: service_healthy }
+
+  worker:
+    build: ./worker
+    image: ticket4u-worker:dev
+    environment:
+      <<: *db-env
+      WORK_DELAY_MS: "100"
+    secrets: [db_password]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      cache: { condition: service_healthy }
+
+  web:
+    build: ./web
+    image: ticket4u-web:dev
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 3s
+      retries: 20
+    depends_on:
+      api: { condition: service_healthy }
+
+secrets:
+  db_password:
+    file: ./db_password.example.txt
+
+volumes:
+  db-data:
