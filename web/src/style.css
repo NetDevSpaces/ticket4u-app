@@ -1,4 +1,4 @@
-:root { --brand: #1f6feb; --bg: #f6f8fa; --text: #1f2328; font-family: system-ui, sans-serif; }
+:root { --brand: #8250df; --bg: #f6f8fa; --text: #1f2328; font-family: system-ui, sans-serif; }
 body { margin: 0; background: var(--bg); color: var(--text); }
 header { background: var(--brand); color: #fff; padding: 1.5rem 2rem; }
 header h1 { margin: 0; font-size: 2rem; }
@@ -17,3 +17,4 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 #order { margin-top: 2rem; background: #fff; padding: 1rem; border-radius: 8px; }
 .error { color: #b42318; }
 footer { text-align: center; padding: 2rem; color: #59636e; font-size: .9rem; }
+.banner { background: #fff8c5; border-bottom: 1px solid #d4a72c; padding: .6rem 2rem; text-align: center; font-weight: 600; }
