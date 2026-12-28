@@ -41,13 +41,13 @@ STATEMENTS = [
     """CREATE INDEX IF NOT EXISTS tickets_order_idx ON tickets(order_id)""",
 ]
 
-# EN: Fictional artists. FR: Artistes fictifs.
+# EN: Fictional artists and venues. FR: Artistes et salles fictifs.
 EVENTS = [
-    ("kin-2027-03", "Les Étoiles du Fleuve", "Kinshasa", "Stade des Martyrs", "2027-03-20T20:00:00+01:00", 2500, 500),
+    ("kin-2027-03", "Les Étoiles du Fleuve", "Kinshasa", "Arène du Fleuve", "2027-03-20T20:00:00+01:00", 2500, 500),
     ("goma-2027-04", "Kivu Sound System", "Goma", "Esplanade du Lac", "2027-04-10T19:00:00+02:00", 1500, 300),
     ("tor-2027-05", "Northern Lights Orchestra", "Toronto", "Harbour Hall", "2027-05-08T19:30:00-04:00", 6500, 400),
     ("mtl-2027-06", "Les Voix du Plateau", "Montréal", "Salle Saint-Laurent", "2027-06-24T20:00:00-04:00", 5500, 350),
-    ("kin-2027-07", "Rumba Nova", "Kinshasa", "Palais du Peuple", "2027-07-02T20:30:00+01:00", 3000, 200),
+    ("kin-2027-07", "Rumba Nova", "Kinshasa", "Salle Mosaïque", "2027-07-02T20:30:00+01:00", 3000, 200),
 ]
 
 
