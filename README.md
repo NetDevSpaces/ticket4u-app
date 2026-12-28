@@ -31,14 +31,17 @@ Public, `linux/amd64` + `linux/arm64`, with SBOM and provenance, signed with cos
 
 | Image | Tags |
 |---|---|
-| `ghcr.io/netdevspaces/ticket4u-web` | `1.0.0`, `1.1.0` (visible UI change) |
-| `ghcr.io/netdevspaces/ticket4u-api` | `1.0.0`, `1.1.0`, `1.2.0-broken` (starts, never becomes ready) |
-| `ghcr.io/netdevspaces/ticket4u-worker` | `1.0.0`, `1.1.0` |
+| `ghcr.io/netdevspaces/ticket4u-web` | `1.0.1`, `1.1.1` (visible UI change) |
+| `ghcr.io/netdevspaces/ticket4u-api` | `1.0.1`, `1.1.1`, `1.2.1-broken` (starts, never becomes ready) |
+| `ghcr.io/netdevspaces/ticket4u-worker` | `1.0.1`, `1.1.1` |
+
+EN: Use these tags. `1.0.0`, `1.1.0` and `1.2.0-broken` stay on GHCR, unchanged (tags are never moved), but their seed data names real venues. Do not use them.
+FR : Utilisez ces tags. `1.0.0`, `1.1.0` et `1.2.0-broken` restent sur GHCR, inchangés (un tag ne bouge jamais), mais leurs données initiales citent de vraies salles. Ne les utilisez pas.
 
 Verify a signature / Vérifier une signature:
 
 ```bash
-cosign verify ghcr.io/netdevspaces/ticket4u-api:1.0.0 \
+cosign verify ghcr.io/netdevspaces/ticket4u-api:1.0.1 \
   --certificate-identity-regexp '^https://github.com/NetDevSpaces/ticket4u-app/.github/workflows/release.yml@refs/tags/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -93,8 +96,8 @@ docker run --rm -v "$PWD/loadtest":/scripts grafana/k6:2.4.0 run \
 ## Release / Publier une version
 
 ```bash
-git tag v1.1.0 && git push origin v1.1.0          # web, api, worker
-git tag v1.2.0-broken && git push origin v1.2.0-broken   # api only, never ready
+git tag v1.1.1 && git push origin v1.1.1          # web, api, worker
+git tag v1.2.1-broken && git push origin v1.2.1-broken   # api only, never ready
 ```
 
 The `release` workflow runs the tests, builds both platforms, pushes to GHCR and signs. New packages start **private**: set each one to public once (package settings, *Change visibility*).
